@@ -301,6 +301,19 @@ else
     echo "     手工核对见 gc-toolkit/bootstrap-vm.md §11"
 fi
 
+# ─────────────────────────────────────────────────────────────────────────────
+step "9. 美国 SJC/PHX 节点：NetBird 的 CM v6 避让（仅提示，不改本机）"
+# ─────────────────────────────────────────────────────────────────────────────
+# 2026-11-28 实测：Oracle us-sanjose-1 / us-phoenix-1 到公司 CM IPv6
+# (2409:xxxx:xxxx:xxx::2) 的 UDP 51820 晚高峰丢包 55–57%，同线路 CM IPv4 为 0%。
+# NetBird ICE 默认优先 IPv6，会选中这条坏路径 → agent 超时/回退 WebSocket。
+# 因此该区域所有主机（含未来新开的）装好 NetBird 后，要额外跑一次 vpsetup 的 CM v4 优先脚本。
+# 日本/英国晚高峰约 15%，暂不需要；澳洲 0–0.5%，不需要。
+echo "  Oracle us-sanjose-1 / us-phoenix-1 区域的所有主机（含未来新开的），装 NetBird 后需要："
+echo "    <path-to-vpsetup>/netbird-cm4-prefer.sh <user@host> --cm-v6 <CM_IPV6> --apply"
+echo "  原因：CM IPv6 的 UDP 51820 晚高峰丢包 55–57%，CM v4 为 0%。"
+echo "  日本/英国约 15% 暂不需要；澳洲 0–0.5% 不需要。"
+
 echo
 echo "══════════════════════════════════════════════════════════"
 if [ "$APPLY" = "1" ]; then

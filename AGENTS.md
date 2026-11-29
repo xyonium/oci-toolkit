@@ -255,6 +255,14 @@ DOMAIN=<域名> EMAIL=<邮箱> bash setup_caddy_xray_hysteria.sh
 #        客户端直接报 "XTLS only supports TLS and REALITY dir"，看起来像服务端坏了。
 #      · XHTTP 的 padding extra 必须与服务端 xhttpSettings.extra **逐字节**一致；
 #        从 setup.env 的 XPADDING_* 自己拼容易漏字段 → 服务端回 400。
+# 8.2 美国 SJC/PHX 节点（NetBird 额外步骤，2026-11-28 实测）
+#    Oracle us-sanjose-1 / us-phoenix-1 到公司 CM IPv6（2409:xxxx:xxxx:xxx::2）
+#    的 UDP 51820 晚高峰丢包 55–57%，同线路 CM IPv4 为 0%。NetBird ICE 默认
+#    优先 IPv6，会选中坏路径 → agent 超时/回退 WebSocket。该区域所有主机
+#    （含未来新开的）装好 NetBird 后执行一次：
+#      <path-to-vpsetup>/netbird-cm4-prefer.sh <user@host> --cm-v6 <CM_IPV6> --apply
+#    只拒绝 CM v6 的 UDP 51820，不影响 relay 9443/443；CM v4 挂了 relay 走 CT v6。
+#    日本/英国晚高峰约 15%，暂不需要；澳洲 0–0.5%，不需要。
 ```
 
 ## 必须知道的三个坑

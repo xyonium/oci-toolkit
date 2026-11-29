@@ -143,6 +143,18 @@ systemd 单元建议带 `RestartPreventExitStatus=1`：退出码 1 表示参数/
 > 装完用 `verify-node-proto.sh`（在节点本机跑）确认链路真的通：REALITY / WS(直连+CDN) /
 > XHTTP(直连+CDN) 五条全部 204 —— 28 项 bootstrap 验收不含这一层。
 
+> **美国 SJC / PHX 节点（NetBird 额外步骤）**：Oracle `us-sanjose-1` / `us-phoenix-1`
+> 到公司 CM IPv6（`2409:xxxx:xxxx:xxx::2`）的 UDP 51820 晚高峰丢包 **55–57%**，
+> 同线路 CM IPv4 为 **0%**；NetBird ICE 默认优先 IPv6，会选中坏路径导致 agent 超时。
+> 该区域**所有主机**（含未来新开的）装好 NetBird 后执行一次：
+>
+> ```bash
+> <path-to-vpsetup>/netbird-cm4-prefer.sh <user@host> --cm-v6 <CM_IPV6> --apply
+> ```
+>
+> 日本/英国晚高峰约 15%，暂不需要；澳洲 0–0.5%，不需要。
+> 脚本只拒绝 CM v6 的 UDP 51820，不影响 relay 9443、443；CM v4 挂了 relay 会走 CT v6。
+
 ### 9. `cross-region-copy.sh` — 引导卷跨区复制（规划中）
 
 TODO：定期把指定引导卷备份/复制到另一个区域，异地容灾。
