@@ -1,8 +1,8 @@
-# OCI Always Free 速查（2026-11-21 核实）
+# OCI Always Free 速查（2026-11-21 核实，2026-12-16 修正 PAYG 额度口径）
 
 > **用途**：任何 OCI 操作前先读这一页。目标只有一个 —— **操作永不产生费用**。
 > **核实方式**：所有数字均来自 Oracle 官方文档/价格页原文（链接见文末），逐条标注核实日期。
-> **核实日期**：2026-11-21（官方 Always Free 页面本身更新于 2026-06-12）
+> **核实日期**：2026-11-21（官方 Always Free 页面本身更新于 2026-06-12）；**2026-12-16 更正**：纯 Always Free 与 PAYG 付费租户的 A1 免费额度不同，见下方第 1、5 条。
 >
 > 图例：✅ 官方已确认 ｜ ⚠️ 官方无明文（标注推理依据）｜ ❓ 未确认，不要当真
 
@@ -14,7 +14,7 @@
 
 Always Free 只在租户的 **home region** 生效；**在非 home region 创建卷会产生常规块存储费用**（官方原文："Volumes created outside of the home region incur regular block volume costs"）。三个租户的 home region 分别是 `ap-osaka-1`（JP）、`uk-london-1`（UK）、`us-phoenix-1`（ZYUSPH）——**永远不要在别的 region 建任何东西**。
 
-ARM 额度 2026-06-15 已砍半并在官方文档确认：**1,500 OCPU-小时 + 9,000 GB-小时 / 月**（≈ 2 OCPU + 12 GB 跑满 744 小时）。**不是 4 OCPU / 24 GB。升级成 PAYG 也不恢复 4C24G**（官方只承诺"升级后 Always Free 资源仍免费"，额度本身不变）。
+**纯 Always Free（未升级 PAYG）** 的 ARM 额度 2026-06-15 已砍半：**1,500 OCPU-小时 + 9,000 GB-小时 / 月**（≈ 2 OCPU + 12 GB 跑满 744 小时）。**升级成 PAYG 的付费租户不同**：Oracle 价格表（2026-08-25 更新）写 "Each paid tenancy gets the first **3,000 OCPU hours and 18,000 GB hours per month** for free"（= 4 OCPU + 24 GB 常驻）。但 Always Free Resources 文档仍写 "All tenancies get the first 1,500..."，两处官方口径矛盾，且 PAYG 超额会自动计费——升级前必须明确风险并设预算告警。
 
 ### 2. 存储 200 GB 是 **引导卷 + 块卷 + 备份**的硬共享配额，超了直接扣钱
 
@@ -39,7 +39,7 @@ ARM 额度 2026-06-15 已砍半并在官方文档确认：**1,500 OCPU-小时 + 
 | 资源 | 免费额度 | 超出计费 | 备注 |
 |---|---|---|---|
 | **E2.1.Micro (x86)** | **2 台**，每台 1/8 OCPU + **1 GB** 内存，50 Mbps 出网 | 无法创建第 3 台（硬上限 `standard-e2-micro-core-count` = 2） | ✅ 只需一个 AD（本处三个区均如此） |
-| **A1.Flex (ARM)** | **1,500 OCPU-小时 + 9,000 GB-小时/月**（= 2 OCPU + 12 GB 跑满一月） | `$0.01/OCPU-小时`、`$0.0015/GB-小时` | ✅ 云端按**小时**计，不是固定钉死 2C12G |
+| **A1.Flex (ARM)** | 纯 Always Free：**1,500 OCPU-小时 + 9,000 GB-小时/月**（= 2 OCPU + 12 GB 跑满一月）；**PAYG 付费租户：3,000 + 18,000**（= 4 OCPU + 24 GB 常驻，价格表口径） | `$0.01/OCPU-小时`、`$0.0015/GB-小时` | ✅ 云端按**小时**计；PAYG 额度见第 5 条（官方两处文档口径矛盾） |
 | **块存储（引导+块卷）** | **200 GB 合计** | `$0.0255/GB/月` | ✅ 必须以 GB/月 计，超 1 GB 也在每月账单可见 |
 | **卷备份 / 快照** | **5 个**（引导卷+块卷合计） | 第 6 个创建会**报错失败**（不是扣费） | ✅ 但备份**数据量**仍计入 200 GB |
 | **对象存储** | 纯 Always Free 号：**20 GB 三档合计**；PAYG/试用号：**Standard 10 + IA 10 + Archive 10 = 30 GB** | Standard `$0.0255/GB/月`；IA `$0.01/GB/月`；Archive `$0.0026/GB/月` | ⚠️ 两档**取决于账户类型**，见下文 |
@@ -79,7 +79,8 @@ ARM 额度 2026-06-15 已砍半并在官方文档确认：**1,500 OCPU-小时 + 
 - ⚠️ **推论（官方未明说）**：因为是小时额度，**让实例停止（或终止）会释放额度** —— 理论上一台 2C12G 跑半个月 + 另一台跑半个月仍可免费。但官方没说允许"轮换"，**实操上不要依赖**，按"最多 2 OCPU/12 GB 常驻"规划。
 - ✅ **可拆分为 2 台 1 OCPU 的实例**（"create up to two instances of 1 OCPU each (2 OCPUs total)"），也允许只占一部分（如 1 OCPU/6 GB）。
 - ✅ A1 内存下限：flexible shape 规则 "1 GB 或 ≥ OCPU 数，取较大者"。
-- ❌ **4 OCPU/24 GB 已不可用**（2026-06-15 生效）。若试用期结束时超额，官方原文："all existing Ampere A1 instances are disabled and then deleted after 30 days unless you upgrade to a paid account"。
+- ❌ **4 OCPU/24 GB 在纯 Always Free 租户已不可用**（2026-06-15 生效）。若试用期结束时超额，官方原文："all existing Ampere A1 instances are disabled and then deleted after 30 days unless you upgrade to a paid account"。
+- ✅ **PAYG 付费租户** 仍可按价格表享 3,000 OCPU-小时 + 18,000 GB-小时/月免费（= 4C/24GB 常驻，可拆两台 2C/12G），详见第 5 条。
 
 **2. E2.1.Micro (x86)：几台？多少 OCPU/内存？**
 ✅ **2 台**。每台 **1/8 OCPU**（"1/8th of an OCPU with the ability to use additional CPU resources"，即可突发）、**1 GB 内存**、1 个 VNIC + 1 个公网 IP、50 Mbps 出网（同区内/私网可达 480 Mbps）。
@@ -100,10 +101,11 @@ ARM 额度 2026-06-15 已砍半并在官方文档确认：**1,500 OCPU-小时 + 
 | 出站流量超 10 TB | 💰 **扣费**（APAC `$0.025/GB`） |
 | 空闲实例（CPU/网络 <20%，A1 另加内存 <20%，持续 7 天） | 🛑 **Oracle 可回收实例**（引导卷保留 → 继续占存储额度） |
 
-**5. PAYG 之后 Always Free 额度还在吗？社区说保留 4C24G，官方怎么说？**
-✅ **额度还在，但内容不变**。官方原文："All Oracle Cloud Infrastructure accounts (**whether free or paid**) have a set of resources that are free of charge ... for the life of the account"；以及 "Oracle doesn't charge for Always Free resources after you upgrade, and will only charge you for resource usage above the Always Free limits"。
-❌ **"PAYG 保留 4 OCPU/24 GB"没有任何官方依据**，官方 A1 额度对免费号和付费号是同一个数字：1,500 OCPU-小时/9,000 GB-小时。付费号确实有**更高但需付费**的服务限额（`standard-a1-core-count` = 16），但那是**按量收费**的普通资源，不是 Always Free。
-⚠️ **PAYG 还会让对象存储额度变**：付费/试用账户是 Standard 10 + IA 10 + Archive 10（分档），纯免费号是 20 GB 合计。**我们的三个租户都是纯 Always Free，适用 20 GB 合计。**
+**5. PAYG 之后 Always Free 额度还在吗？PAYG 到底有没有 4C/24G 免费？**
+✅ **Always Free 资源仍在**：官方原文 "All Oracle Cloud Infrastructure accounts (**whether free or paid**) have a set of resources that are free of charge ... for the life of the account"；升级后 Oracle 只对超出 Always Free 的用量收费。
+✅ **PAYG 付费租户的 A1 免费额度是 3,000 OCPU-小时 + 18,000 GB-小时/月（= 4 OCPU + 24 GB 常驻）**：Oracle 价格表（2026-08-25 更新，Container Instances 注释）明确写 "Each paid tenancy gets the first 3,000 OCPU hours and 18,000 GB hours per month for free to create Ampere A1 Compute instances."；2026-07 起社区与支持邮件大量反馈升级 PAYG 后 4C/24G 不扣费，2026-10/11 仍有账单实测为 $0。旧版 Arm-Based Compute 文档也写 paid and trial accounts 为 3,000/18,000。
+⚠️ **但口径仍有矛盾，不是合同保证**：Always Free Resources 页面（2026-06-12 更新）仍写 "All tenancies get the first **1,500** OCPU hours and 9,000 GB hours per month"，InfoQ 报道 Oracle 支持对 PAYG 是否受影响给出过不一致回答；有用户担心 Oracle 随时统一口径。**一旦在 PAYG 下 Oracle 改成不再给 3,000/18,000，4C/24G 会按量真扣费**。若升级 PAYG：务必设置预算告警、在 Limits/Quotas 核对 A1 配额和计费，先用小周期观察账单再长期运行。
+⚠️ **PAYG 还会让对象存储额度变**：付费/试用账户是 Standard 10 + IA 10 + Archive 10（分档），纯免费号是 20 GB 合计。**当前五个租户都是纯 Always Free，适用 20 GB 合计；升级前自行决定是否接受变化。**
 
 ### B. 存储
 
@@ -116,6 +118,7 @@ ARM 额度 2026-06-15 已砍半并在官方文档确认：**1,500 OCPU-小时 + 
 - 权威来源（Block Volume 文档，更新于 2026-09-03）："the custom boot volume size must be larger than the image's default boot volume size or **50 GB**, whichever is higher"；创建块卷："between **50 GB** and 32 TB"。
 - **项目实测（2026-08-29）也证实会报错**：`Requested volume size 47GB is not in the allowed range. Boot volume should be >= 50GB`。
 - **结论：新建一律 ≥ 50 GB。那两块 47 GB 是 2021 年遗留值，不要照抄。**
+- ✅ **可以先建 50 GB，之后在线扩容到更大（如 100 GB），但只能增不能缩**：`oci bv boot-volume update --boot-volume-id <OCID> --size-in-gbs 100`，在线扩容无需卸载磁盘；随后在实例里 `sudo growpart /dev/sda 1 && sudo resize2fs /dev/sda1`（Ubuntu ext4）。扩容后的容量仍计入每租户 200 GB 共享额度。
 
 **8. 超出 200 GB 后怎么计费？**
 ✅ `$0.0255 / GB / 月`（按秒计，最少 1 分钟）。**跨月按整月累计**，删卷才停止计费。
@@ -189,7 +192,7 @@ ARM 额度 2026-06-15 已砍半并在官方文档确认：**1,500 OCPU-小时 + 
 | 4 | **备份策略自动建备份** | 占数据量 / 超 5 个 | **不要给卷挂 backup policy** |
 | 5 | **手动创建 Reserved Public IP** | 未绑定仍计费 | **只用 Ephemeral IP**；发现预留 IP 立刻删 |
 | 6 | **负载均衡器调大带宽** | `$0.0113/h + $0.0001/Mbps/h` | 带宽固定 10 Mbps，只改规则 |
-| 7 | **A1 超 2 OCPU / 12 GB** | 试用期后实例被删；PAYG 则扣费 | 开 ARM 前先 `list` 现有 A1 总量 |
+| 7 | **A1 超当前额度** | 纯 Always Free 超额创建失败/被回收；PAYG 超出 3,000 OCPU-h/18,000 GB-h 按量扣费 | 开 ARM 前先 `list` 现有 A1 总量；PAYG 看 Limits/Quotas 与账单 |
 | 8 | **出站流量超 10 TB** | APAC `$0.025/GB` | 个人量级不可能触发；但别做公网大文件镜像站 |
 | 9 | **VCN Flow Log 全量开启** | `$0.05/GB/月` | 临时开、用完关 |
 | 10 | **IA / Archive 提前删除**（31 / 90 天最低期） | 按满期收费 | 上传前想清楚存储档 |
@@ -200,9 +203,9 @@ ARM 额度 2026-06-15 已砍半并在官方文档确认：**1,500 OCPU-小时 + 
 | 15 | **第 2 个 VCN**（免费号上限 2） | 第 3 个创建失败 | 复用 default VCN |
 | 16 | **跨 region 传数据** | 目标 region 的 egress | 不做跨 region 复制 |
 | 17 | **创建容量预留（Capacity Reservation）** | 付费号才可按量计费 | Free Tier 不支持，别碰 |
-| 18 | **误点 "Upgrade" 转 PAYG** | 从此超出即真扣费 | **绝不点 Upgrade** |
+| 18 | **未评估风险就点 "Upgrade" 转 PAYG** | 超出 Always Free/PAYG 免费额度会自动真扣费，且不可降回免费号 | 若想保持纯免费，**绝不点 Upgrade**；若要升级拿 PAYG 4C/24G，先设预算告警并确认接受条款风险 |
 
-**关于"实例规格超出免费层"**：在纯 Always Free 账号里，建超规格实例会**直接失败**（限额墙），不是悄悄计费。真正的风险是**升级 PAYG 之后**——那时限额墙变成 16 OCPU，超额就真扣钱。**所以只要不升级，"规格"这一项基本安全。**
+**关于"实例规格超出免费层"**：在纯 Always Free 账号里，建超规格实例会**直接失败**（限额墙），不是悄悄计费。真正的风险是**升级 PAYG 之后**——那时限额墙变成 16 OCPU，超出免费小时额度就真扣钱。**所以只要不升级，"规格"这一项基本安全。**
 
 **20. 如何查询当前用量和是否会产生费用？**
 
@@ -313,17 +316,17 @@ oci budgets alert-rule create --profile ZYUSPH --budget-id "$BUDGET_ID" \
 
 ## 各租户现状核对
 
-三个租户均为**纯 Always Free 号**（未升级 PAYG），免费名额各自独立计算。
+**2026-12-16 更新**：当前共五个租户，均为**纯 Always Free 号**（未升级 PAYG）。下表为 2026-11-21 快照；2026-12-16 UK 已抢到 ARM（`uk-arm`，1C/6G、100GB 盘），UK 存储变为 50+50+100=200GB 满额；新增 ZPUSSJ/AUMEL 各 2×Micro + 100GB 存储，ARM 轮询中（配置已改 50GB 起步）。
 
 ### 核对结论
 
 | 租户 | home region | 存储用量 | 存储状态 | A1 状态 | Micro 状态 | 综合结论 |
 |---|---|---|---|---|---|---|
 | **DEFAULT (JP)** | `ap-osaka-1` | 47 + 47 + 106 = **200 GB** | 🔴 **100% 用满** | 0 OCPU（实例已被回收，盘还在） | 2 台 ✅ | ⚠️ **安全但不留余地**：任何新卷/备份都会扣费 |
-| **UK** | `uk-london-1` | 50 + 50 = **100 GB** | 🟢 **50% 用，剩 100 GB** | 0 OCPU（**额度未用，可抢**） | 2 台 ✅ | ✅ **安全，有 100 GB 余量 + 完整 A1 额度** |
+| **UK** | `uk-london-1` | 50 + 50 = 100 GB（2026-12-16 前）→ 现 50+50+**100**=**200 GB** | 🔴 **现 100% 用满** | 2026-12-16 已抢到：1 OCPU/6GB（待扩 2C/12G） | 2 台 ✅ | ⚠️ **满额但免费** |
 | **ZYUSPH** | `us-phoenix-1` | 50 + 50 + 100 = **200 GB** | 🔴 **100% 用满** | 2 OCPU / 12 GB ✅ | 2 台 ✅ | ⚠️ **安全但已到顶**：存储、A1 双双满额 |
 
-**总体：三个租户当前配置全部在免费额度内，没有超额，没有产生费用。** 风险点只在 JP、ZYUSPH 的存储已用满。
+**总体：当时三个租户均在免费额度内；现五个租户也无超额。** 风险点：JP、UK、ZYUSPH 存储已满 200GB。
 
 ### 逐条核对
 
@@ -353,33 +356,23 @@ oci budgets alert-rule create --profile ZYUSPH --budget-id "$BUDGET_ID" \
 
 ✅ **正好用满，1 GB 不差。**
 这也是**当前唯一同时用满计算和存储额度的租户** —— 2 Micro + 1 A1(2C/12G) + 200 GB，**就是官方文档描述的理论最大配置**（"two instances using the VM.Standard.E2.1.Micro shape, and one OCI Ampere A1 Compute instance with 2 OCPUs"）。
-⚠️ **这个租户已经不可能再加任何东西了**：加算力没有 A1 额度，加存储没有容量。**任何"扩容"念头 = 升级 PAYG = 开始花钱。**
+⚠️ **这个租户在纯免费额度下已经不可能再加任何东西了**：加算力没有 A1 额度，加存储没有容量。升级 PAYG 后按价格表付费租户可享 3,000 OCPU-h/18,000 GB-h（4C/24G）免费额度，但官方口径有矛盾、超额会自动扣费（见第 5 条）。
 
-**25. UK 只用 100 GB 还有 100 GB 余量 —— 能再加机器吗？加什么规格？**
+**25. UK 的存储现状（2026-12-16 已变化）**
 
-✅ **能，而且余量很舒服。** UK 是三个租户里唯一还有腾挪空间的。
+UK 在 2026-12-15 20:54 UTC（CST 04:54）抢到了 `uk-arm`：当时 `.env` 实际配置是 `ARM_BV_GB=100`（不是 50），所以 UK 存储变为 50+50+100=**200 GB 满额**。新模板已改为默认 **50 GB 起步**；已创建的 100GB 引导卷 OCI 不支持缩容。
 
-**推荐方案（50 GB 盘 + 2 OCPU/12 GB A1）：**
+**如果以后还有新建 ARM 的机会（或升级 PAYG 后拆两台 2C/12G）：**
 
 | 项目 | 值 |
 |---|---|
 | shape | `VM.Standard.A1.Flex` |
-| OCPU / 内存 | **2 / 12 GB**（一次性用满 A1 额度） |
-| 引导卷 | **50 GB**（新建最小值） |
-| 存储合计 | 50 + 50 + 50 = **150 GB**，仍剩 **50 GB** |
-| 结论 | ✅ **完全免费** |
+| OCPU / 内存 | 单台 2 / 12 GB（纯 Always Free 上限）；PAYG 可两台各 2/12（总 4C/24G，价格表免费额度） |
+| 引导卷 | **50 GB** 起步，后续可在线扩到 100GB（不可缩容） |
+| 存储合计（2×Micro+1×ARM 50） | 50+50+50 = **150 GB**，剩 50GB 余量 |
+| 存储合计（2×Micro+2×ARM 50） | 50+50+50+50 = **200 GB**，正好用满 |
 
-**备选方案（100 GB 盘 + 2 OCPU/12 GB A1）：**
-
-| 项目 | 值 |
-|---|---|
-| 引导卷 | **100 GB** |
-| 存储合计 | 50 + 50 + 100 = **200 GB**（正好用满） |
-| 结论 | ✅ **免费，但用完最后 1 GB 余量，从此归零** |
-
-**还能不能加更多？** ❌ **Micro 不行**（已 2 台，硬上限）。理论上 A1 可拆成 2 台 1 OCPU/6 GB，但那样每台只有 1 OCPU，且仍占 2×50 GB = 100 GB —— **不如 1 台 2C12G 划算**。
-
-💡 **建议**：UK 选 **50 GB 盘**方案，保留 50 GB 余量给未来（备份、日志、换盘）留活路。项目里 UK 的 ARM 轮询服务（`oci-uk-arm`）config 已是 `OCPUS=1 / MEMORY_GB=6` 先抢再扩容，**抢到后要记得扩到 2C/12G 并把盘控制在 50 GB**。
+💡 **建议**：以后新建 ARM 一律从 **50 GB** 起步（模板已改），留出扩容/备份空间；UK 已创建的 100GB 卷不能缩容，保持现状即可。`uk-arm` 当前仍是 1C/6G，别忘了扩到 2C/12G。
 
 ---
 
@@ -390,9 +383,8 @@ oci budgets alert-rule create --profile ZYUSPH --budget-id "$BUDGET_ID" \
 - [ ] **region 是 home region 吗？** JP=`ap-osaka-1`，UK=`uk-london-1`，ZYUSPH=`us-phoenix-1`。Console 右上角每次核对。
 - [ ] **账户还要不要保持纯 Always Free？** 是 → **绝不点 Upgrade**。
 - [ ] **要建卷吗？** 先算：`当前总 GB + 新卷 GB ≤ 200`？
-  - JP 当前 200 → **任何新卷都拒绝**
-  - ZYUSPH 当前 200 → **任何新卷都拒绝**
-  - UK 当前 100 → 最多再加 100 GB
+  - JP、UK、ZYUSPH 当前 200 → **任何新卷都拒绝**
+  - ZPUSSJ、AUMEL 当前 100 → 最多再加 100 GB（ARM 用 50GB 则总计 150GB）
 - [ ] **新建引导卷 ≥ 50 GB？** 47 GB 会被拒（报错文案见 B7）。
 - [ ] **要终止实例吗？** 决定好引导卷去留：
   - 保留 → 它继续占额度，必须确认总量仍 ≤ 200
@@ -420,11 +412,11 @@ oci budgets alert-rule create --profile ZYUSPH --budget-id "$BUDGET_ID" \
 
 | # | 来源 | 用于核实 | 核实日期 |
 |---|---|---|---|
-| 1 | [Always Free Resources（OCI 文档）](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) | A1 1,500 OCPU-h/9,000 GB-h、E2.1.Micro 2 台、200 GB、5 备份、20 GB 对象存储、LB、VCN 2 个、VPN 50 条、ADB 2 个、出站 10 TB、空闲回收规则 | 2026-11-21（页面更新 2026-06-12） |
+| 1 | [Always Free Resources（OCI 文档）](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) | 纯 Always Free 的 A1 1,500 OCPU-h/9,000 GB-h（=2C/12G）、E2.1.Micro 2 台、200 GB、5 备份、20 GB 对象存储、LB、VCN 2 个、VPN 50 条、ADB 2 个、出站 10 TB、空闲回收规则 | 2026-11-21（页面更新 2026-06-12） |
 | 2 | [OCI Free Tier 总览](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier.htm) | 升级 PAYG 后 Always Free 仍有效；超额 A1 试用后 30 天删除 | 2026-11-21（页面更新 2026-06-29） |
 | 3 | [Oracle Cloud Free Tier 宣传页](https://www.oracle.com/cloud/free/) | 各服务额度一览（Email 100/天、3,000 封/月等） | 2026-11-21 |
 | 4 | [Free Tier FAQ](https://www.oracle.com/cloud/free/faq/) | 付费账户同样享有 Always Free；Always Free 不可转移 | 2026-11-21 |
-| 5 | [OCI Price List](https://www.oracle.com/cloud/price-list/) | 全部单价：块存储 `$0.0255`、A1 `$0.01/OCPU-h`+`$0.0015/GB-h`、出站分档、LB、FastConnect、DNS、对象存储三档、Monitoring、Logging、Vault | 2026-11-21（页面更新 2026-08-25） |
+| 5 | [OCI Price List](https://www.oracle.com/cloud/price-list/) | 全部单价：块存储 `$0.0255`、A1 `$0.01/OCPU-h`+`$0.0015/GB-h`、出站分档、LB、FastConnect、DNS、对象存储三档、Monitoring、Logging、Vault；**paid tenancy 的 A1 前 3,000 OCPU-h/18,000 GB-h 免费（=4C/24G）** | 2026-11-21（页面更新 2026-08-25） |
 | 6 | [Limits by Service](https://docs.oracle.com/en-us/iaas/Content/General/service-limits/default.htm) | `standard-e2-micro-core-count`=2、`standard-a1-core-count`=16(付费)、Reserved Public IP 50/region、VCN 10/50、Bastion 5、Trial Block Volume 200 GB | 2026-11-21（页面更新 2026-11-19） |
 | 7 | [Compute Shapes](https://docs.oracle.com/en-us/iaas/Content/Compute/References/computeshapes.htm) | A1.Flex 内存下限规则（1 GB 或 ≥ OCPU 数） | 2026-11-21（页面更新 2026-08-14） |
 | 8 | [Working with Boot Volumes](https://docs.oracle.com/en-us/iaas/Content/Block/Concepts/bootvolumes.htm) | 引导卷最小 **50 GB**（权威口径，覆盖 Always Free 页面的 47 GB） | 2026-11-21（页面更新 2026-09-03） |
@@ -444,7 +436,7 @@ oci budgets alert-rule create --profile ZYUSPH --budget-id "$BUDGET_ID" \
 |---|---|---|
 | **Reserved Public IP 是否收费** | ❓ 官方网页无明文。能确认的只有：限额 50 个/region；Always Free 页面未把它列为免费资源 | **按收费处理，绝不创建** |
 | **DNS 权威 Zone 是否免费** | ❓ Always Free 页面未列出，价格页只有 Traffic Management 计价 | **按收费处理，不用 OCI DNS** |
-| **"PAYG 保留 4 C / 24 G"** | ❌ **已被官方文档否证**。A1 额度对免费号和付费号是同一个数（1,500 OCPU-h / 9,000 GB-h） | **不要再引用这个说法** |
+| **"PAYG 保留 4 C / 24 G"** | ⚠️ **价格表支持**：paid tenancy 3,000 OCPU-h + 18,000 GB-h（=4C/24G）；但 Always Free 页面仍写 all tenancies 1,500/9,000，官方口径矛盾；社区 2026-07～11 实测 PAYG 未扣费 | 升级前评估风险、设预算告警；不要把 4C/24G 当永久保证 |
 | **A1 小时额度能否跨实例"轮换"拼凑** | ⚠️ 官方只给了小时数，未说明是否允许轮换 | 按"2 OCPU/12 GB 常驻"规划，别赌 |
 | **VPN "50 条" vs 限额表 "4 条/region"** | ⚠️ 两者矛盾，官方未解释 | 不主动提额；提额≠免费 |
 | **备份数据量是否计入 200 GB** | ⚠️ 官方没有"不计入"的表述，只建议删卷腾空间 | **按计入处理**（保守） |

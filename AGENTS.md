@@ -34,13 +34,10 @@ Always Free 只在租户的 **home region** 生效。官方原文：
 
 **永远不要在别的 region 创建任何资源。**
 
-### 2. ARM 额度是 1,500 OCPU-小时 + 9,000 GB-小时/月
+### 2. ARM 额度：纯 Always Free = 1,500 OCPU-h + 9,000 GB-h/月；PAYG = 3,000 + 18,000
 
-= **2 OCPU + 12 GB** 跑满一个月。**不是 4 OCPU / 24 GB。**
-
-2026-06-15 砍半，2026-08-18 强制执行（超额实例被自动终止）。
-**升级成 PAYG 也不会恢复 4C24G** —— 官方只承诺"升级后 Always Free 资源仍免费"，额度本身不变。
-社区传言"PAYG 保留 4C24G"已被官方文档否证。
+- **未升级的纯 Always Free 租户**：**1,500 OCPU-小时 + 9,000 GB-小时/月**（= **2 OCPU + 12 GB** 跑满一个月）。2026-06-15 砍半，2026-08-18 强制执行（免费号超额实例被自动终止）。当前五个租户都是这一类。
+- **升级成 PAYG 后的付费租户**：Oracle 价格表（2026-08-25 更新）明确："Each paid tenancy gets the first **3,000 OCPU hours and 18,000 GB hours per month** for free to create Ampere A1 Compute instances." = **4 OCPU + 24 GB** 常驻，可拆成两台 2C/12G。社区已有大量 PAYG 账单实测（2026-07～11）确认仍按 3,000/18,000 计量、4C24G 未扣费；但 Always Free Resources 文档仍写 "All tenancies get the first 1,500 OCPU hours..."，两处官方口径矛盾。**PAYG 超额会自动真扣费**，升级前必须明确风险、设预算告警并核对 Limits/Quotas。
 
 ### 3. 存储 200 GB 是「引导卷 + 块卷 + 备份数据量」的硬共享配额
 
@@ -54,10 +51,10 @@ Always Free 只在租户的 **home region** 生效。官方原文：
 | 租户 | 实例 | 计算 | 引导卷 | 存储余量 |
 |---|---|---|---|---|
 | **DEFAULT (JP)** | 2×E2.1.Micro | 2C/2G | 47+47+**106** = **200 GB** | 🔴 **0 GB 满** |
-| **UK** | 2×E2.1.Micro | 2C/2G | 50+50 = **100 GB** | 🟢 **100 GB** |
+| **UK** | 2×E2.1.Micro + 1×A1.Flex（1C/6G，待扩 2C/12G） | 2×Micro + A1 | 50+50+**100** = **200 GB** | 🔴 **0 GB 满**（2026-12-16） |
 | **ZYUSPH** | 1×A1.Flex 2C/12G + 2×E2.1.Micro | 4C/14G | 100+50+50 = **200 GB** | 🔴 **0 GB 满** |
-| **ZPUSSJ** | 1×E2.1.Micro（ARM 轮询中） | 1C/1G | 50 GB | 🟢 **150 GB** |
-| **AUMEL** | 2×E2.1.Micro（ARM 轮询中） | 2C/2G | 50+50 = **100 GB** | 🟢 **100 GB**（预留给 ARM 的 100 GB） |
+| **ZPUSSJ** | 2×E2.1.Micro（ARM 轮询中） | 2C/2G | 50+50 = **100 GB** | 🟢 **100 GB**（ARM 轮询默认 50GB） |
+| **AUMEL** | 2×E2.1.Micro（ARM 轮询中） | 2C/2G | 50+50 = **100 GB** | 🟢 **100 GB**（ARM 轮询默认 50GB） |
 
 **JP 那张 106 GB 孤立盘**是 A1 实例被回收后保留的引导卷，给 `launch-from-bv.sh` 重开机用。
 如果不再需要 ARM，**删掉它能立刻释放 106 GB**。

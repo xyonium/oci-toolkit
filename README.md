@@ -8,11 +8,11 @@
 >
 > 1. **只在 home region 建东西**。非 home region 的卷按常规价格计费。
 >    JP=`ap-osaka-1` / UK=`uk-london-1` / ZYUSPH=`us-phoenix-1`。
->    ARM 额度是 **1,500 OCPU-小时 + 9,000 GB-小时/月**（≈2 OCPU+12 GB 跑满），
->    **不是 4C24G，升级 PAYG 也不会变回来**。
+>    未升级的 Always Free 租户 ARM 额度是 **1,500 OCPU-小时 + 9,000 GB-小时/月**（≈2 OCPU+12 GB 跑满）；
+>    **升级成 PAYG 后按 Oracle 价格表为 3,000 OCPU-小时 + 18,000 GB-小时/月免费（≈4C/24G）**，详见 `ALWAYS-FREE.md` 的 PAYG 说明。
 > 2. **存储 200 GB 是「引导卷 + 块卷 + 备份数据量」的硬共享配额**，必须在 home region。
->    **当前 JP 和 ZYUSPH 都已 100% 用满（各 200 GB）** —— 再加任何一块卷、
->    建任何备份，立刻开始扣 `$0.0255/GB/月`。UK 用了 100 GB，还有 100 GB 余量。
+>    **当前 JP、UK、ZYUSPH 都已 100% 用满（各 200 GB）** —— 再加任何一块卷、
+>    建任何备份，立刻开始扣 `$0.0255/GB/月`。ZPUSSJ / AUMEL 各用 100 GB，ARM 尚未抢到。
 > 3. **"终止保留"的引导卷照样占额度**（JP 那张 106 GB 孤立盘就是这么来的）；
 >    **Reserved Public IP 官方从不承诺免费** —— 一律用实例自带的 ephemeral IP。
 >
@@ -74,6 +74,7 @@
 ```
 
 ARM 模式：多 AD 轮换尝试（比单 AD 机会多）、200s 基准 + 0~100s 随机抖动、错误分级、`--no-retry` 保证轮询节奏真实可控、成功后写 `logs/.success-vm-arm` 防重复开机。
+新建 ARM 引导卷默认从 **50 GB** 起步（`.env` 的 `ARM_BV_GB` 可覆盖），后续可在 OCI 在线扩容（不可缩容），但总容量受每租户 200 GB 的 Always Free 存储额度约束。
 
 systemd 单元建议带 `RestartPreventExitStatus=1`：退出码 1 表示参数/权限类不可重试错误，重启只会同样失败并刷日志；其他非 0 退出正常重启。
 
@@ -264,6 +265,7 @@ chmod 600 ~/.oci/oci_api_key.pem
 
 - 2026-06-15 起，Always Free 的 Ampere A1 额度从 4 OCPU/24GB 砍半为 **2 OCPU/12GB**（1500 OCPU-小时 + 9000 GB-小时/月）
 - 2026-08-18 起 Oracle 强制执行，超额实例被自动终止
+- 升级为 **PAYG 付费租户** 的租户按 Oracle 价格表仍享 **3,000 OCPU-小时 + 18,000 GB-小时/月**免费（=4 OCPU/24GB 常驻）；但 Always Free 文档仍写 "all tenancies get first 1,500..."，两处官方口径存在矛盾，升级前需自行评估风险（PAYG 超额会自动计费）。
 - 引导卷会被保留（`free-tier-retained` 标记），因此可以用本工具在 2/12 规格下原盘复活
 
 参考：[Oracle Always Free Resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
@@ -292,7 +294,7 @@ oci-toolkit/
 ## 实测约束（踩过的坑）
 
 - **引导卷最小 50GB**。OCI 会拒绝更小的请求（`Requested volume size 47GB is not in the allowed range`）。旧账户里 47GB 的卷是 2021 年的遗留值，现在建不出来。
-- **Always Free 块存储共 200GB**（home region 内，引导卷 + 块卷合计）。典型分配：2 台 x86 各 50GB + 1 台 ARM 100GB。
+- **Always Free 块存储共 200GB**（home region 内，引导卷 + 块卷合计）。典型分配：2 台 x86 各 50GB + 1 台 ARM 50GB（剩 50GB 可在线扩到 100GB）或直接 100GB。
 - **shape 与 AD 相关**：某 AD 不提供某 shape 时返回 `NotAuthorizedOrNotFound`（404），不是权限问题。换 AD 试试。
 - **单个 AD 的 404 不能当全局错误**。多 AD 轮询时若把某个 AD 的 404 一律视为不可重试，会导致整个轮询退出；配合 systemd 的 `RestartPreventExitStatus=1`，轮询会**永久停摆且无人察觉**（实测静默死了 2 小时）。正确做法：移出该 AD 继续轮换，只剩最后一个 AD 时才认定是凭证/ compartment 问题。移除元素后索引要回退一格，否则会跳过一个 AD。
 - **iptables 默认策略是 ACCEPT + 链尾 REJECT 兜底**，放行规则必须插在 REJECT 之前（`-I <行号>`，不是 `-A`）。v6 原本没有兜底，补建时要在放行规则之后。

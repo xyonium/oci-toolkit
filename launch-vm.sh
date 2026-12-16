@@ -3,8 +3,9 @@
 # launch-vm.sh — 用最新 Ubuntu 镜像在 OCI 上启动实例（版本由 UBUNTU_VERSION 控制，默认 24.04）
 #
 # 用法: ./launch-vm.sh <--x86|--arm> [--once] [--dry-run] [env文件路径]
-#   --x86     启动 $X86_NAMES 全部实例（E2.1.Micro，47GB 引导卷），幂等、不轮询
-#   --arm     A1.Flex (2 OCPU/12GB, 106GB)，在 $ADS 各可用域间轮换抢容量并轮询
+#   --x86     启动 $X86_NAMES 全部实例（E2.1.Micro，50GB 引导卷），幂等、不轮询
+#   --arm     A1.Flex（规格由 .env 的 OCPUS/MEMORY_GB 决定；引导卷默认 50GB 起，
+#             可在线扩容），在 $ADS 各可用域间轮换抢容量并轮询
 #   --once    只尝试一次（成功或失败都退出）
 #   --dry-run 只打印将要执行的命令，不真正调用；env文件默认为同目录 .env
 #
@@ -390,7 +391,7 @@ run_arm() {
     SHAPE="${SHAPE:-VM.Standard.A1.Flex}"
     OCPUS="${OCPUS:-2}"
     MEMORY_GB="${MEMORY_GB:-12}"
-    ARM_BV_GB="${ARM_BV_GB:-106}"
+    ARM_BV_GB="${ARM_BV_GB:-50}"
     INSTANCE_ARM_NAME="${INSTANCE_ARM_NAME:-arm-instance}"
     ADS="${ADS:-}"
     [ -n "$ADS" ] || { say "❌ ADS 未配置（.env 中空格分隔的可用域列表）"; exit 1; }
