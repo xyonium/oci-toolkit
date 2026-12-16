@@ -154,7 +154,7 @@ report_instance() {
         case "$state" in
             RUNNING)
                 say "✅ 实例已 RUNNING"
-                # 不加 local：供成功后的 TG 通知使用（REPORT_IPS）
+                # 不加 local：供成功后的 TG 通知使用（ips）
                 ips=$("$OCI_BIN" compute instance list-vnics --instance-id "$instance_id" \
                     --compartment-id "$COMPARTMENT_ID" \
                     --auth api_key --output json 2>/dev/null | python3 -c '
@@ -297,7 +297,7 @@ while true; do
         printf '%s\n' "$instance_id" > "$SUCCESS_FLAG"
         notify_tg "🎉 OCI ARM 容量到手（$(hostname)）
 实例: $INSTANCE_NAME（原引导卷复开）
-${REPORT_IPS:-（IP 获取失败，看日志）}"
+${ips:-（IP 获取失败，看日志）}"
         say "=== 脚本结束（服务将转为 inactive）==="
         exit 0
     fi

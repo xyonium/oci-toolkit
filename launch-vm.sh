@@ -226,7 +226,7 @@ report_instance() {
         case "$state" in
             RUNNING)
                 say "✅ 实例已 RUNNING"
-                # 不加 local：供调用方的 TG 通知使用（REPORT_IPS）
+                # 不加 local：供调用方的 TG 通知使用（ips）
                 ips=$(oci compute instance list-vnics --instance-id "$instance_id" \
                     --compartment-id "$COMPARTMENT_ID" --output json 2>/dev/null | python3 -c '
 import sys, json
@@ -498,7 +498,7 @@ run_arm() {
             printf '%s\n' "$instance_id" > "$SUCCESS_FLAG" || { say "❌ 写入成功标记失败: $SUCCESS_FLAG"; exit 1; }
             notify_tg "🎉 OCI ARM 容量到手（${ACCT_LABEL}）
 实例: ${INSTANCE_ARM_NAME}
-${REPORT_IPS:-（IP 获取失败，看日志）}"
+${ips:-（IP 获取失败，看日志）}"
             say "=== 脚本结束（删除 $SUCCESS_FLAG 可重新抢容量）==="
             exit 0
         fi
